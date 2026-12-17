@@ -57,7 +57,7 @@
                         <div class="fields-grid">
                             <label class="field field-full">
                                 <span>Nama lengkap</span>
-                                <input name="name" type="text" autocomplete="name" placeholder="Contoh: Febby Putri" value="{{ old('name') }}" required maxlength="100">
+                                <input name="name" type="text" autocomplete="name" placeholder="Contoh: Nama Lengkap" value="{{ old('name') }}" required maxlength="100">
                             </label>
                             <label class="field">
                                 <span>Email</span>

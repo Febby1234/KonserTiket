@@ -3,6 +3,7 @@
 namespace App\Http\Controllers;
 
 use App\Mail\BookingConfirmation;
+use App\Models\Booking;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Mail;
@@ -27,24 +28,38 @@ class BookingController extends Controller
         $totalPrice = $unitPrice * $validated['quantity'];
         $ticketLabel = $ticketType === 'vip' ? 'VIP' : 'Reguler';
 
-        Mail::to($validated['email'])->send(new BookingConfirmation(
-            customerName: $validated['name'],
-            eventTitle: $concert['title'],
-            eventDate: $concert['date'],
-            venue: $concert['venue'],
+        $booking = Booking::create([
+            'customer_name' => $validated['name'],
+            'customer_email' => $validated['email'],
+            'customer_phone' => $validated['phone'],
+            'event_slug' => $validated['event'],
+            'event_title' => $concert['title'],
+            'event_date' => $concert['date'],
+            'venue' => $concert['venue'],
+            'ticket_type' => $ticketType,
+            'quantity' => $validated['quantity'],
+            'unit_price' => $unitPrice,
+            'total_price' => $totalPrice,
+        ]);
+
+        Mail::to($booking->customer_email)->send(new BookingConfirmation(
+            customerName: $booking->customer_name,
+            eventTitle: $booking->event_title,
+            eventDate: $booking->event_date,
+            venue: $booking->venue,
             ticketType: $ticketLabel,
-            quantity: $validated['quantity'],
-            unitPrice: $unitPrice,
-            totalPrice: $totalPrice,
+            quantity: $booking->quantity,
+            unitPrice: $booking->unit_price,
+            totalPrice: $booking->total_price,
         ));
 
         return to_route('home')->with('booking_confirmation', [
-            'customerName' => $validated['name'],
-            'email' => $validated['email'],
-            'eventTitle' => $concert['title'],
-            'quantity' => $validated['quantity'],
+            'customerName' => $booking->customer_name,
+            'email' => $booking->customer_email,
+            'eventTitle' => $booking->event_title,
+            'quantity' => $booking->quantity,
             'ticketType' => $ticketLabel,
-            'totalPrice' => number_format($totalPrice, 0, ',', '.'),
+            'totalPrice' => number_format($booking->total_price, 0, ',', '.'),
         ]);
     }
 }

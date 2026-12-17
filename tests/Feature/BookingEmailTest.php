@@ -1,7 +1,10 @@
 <?php
 
 use App\Mail\BookingConfirmation;
+use Illuminate\Foundation\Testing\LazilyRefreshDatabase;
 use Illuminate\Support\Facades\Mail;
+
+uses(LazilyRefreshDatabase::class);
 
 it('sends the customer a confirmation with the server-calculated order total', function () {
     Mail::fake();
@@ -20,6 +23,18 @@ it('sends the customer a confirmation with the server-calculated order total', f
         ->assertRedirect(route('home'))
         ->assertSessionHas('booking_confirmation.email', 'febby@example.com')
         ->assertSessionHas('booking_confirmation.totalPrice', '900.000');
+
+    $this->assertDatabaseHas('bookings', [
+        'customer_name' => 'Febby Putri',
+        'customer_email' => 'febby@example.com',
+        'customer_phone' => '081234567890',
+        'event_slug' => 'pestapora',
+        'event_title' => 'Pestapora 2027',
+        'ticket_type' => 'regular',
+        'quantity' => 2,
+        'unit_price' => 450000,
+        'total_price' => 900000,
+    ]);
 
     Mail::assertSent(BookingConfirmation::class, function (BookingConfirmation $mail): bool {
         $mail->assertTo('febby@example.com');
@@ -48,6 +63,8 @@ it('rejects invalid concert selections without sending an email', function () {
     $response
         ->assertRedirect(route('home'))
         ->assertSessionHasErrors('event');
+
+    $this->assertDatabaseEmpty('bookings');
 
     Mail::assertNothingSent();
 });
