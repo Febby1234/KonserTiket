@@ -3,6 +3,7 @@ name: Laravel 13 CI/CD Deployment
 on:
   push:
     branches: [ "main" ] # Triggers only when code is pushed to your main production branch
+  workflow_dispatch:
 
 permissions:
   contents: write
@@ -118,24 +119,49 @@ jobs:
       uses: appleboy/scp-action@v1.0.0
       with:
         host: ${{ secrets.SSH_HOST }}
-        username: ${{ secrets.SSH_USERNAME }}
+        username: ${{ secrets.SSH_USERNAME || secrets.SSH_USERMAME }}
         password: ${{ secrets.SSH_PASSWORD }}
-        port: 22
+        port: ${{ secrets.SSH_PORT || 22 }}
         source: "vendor.tar.gz"
-        target: "/home/cloudcomp-konserfebby/htdocs/konserfebby.cloudcomp.my.id/public"
+        target: ${{ secrets.APP_PATH || '/home/cloudcomp-konserfebby/htdocs/konserfebby.cloudcomp.my.id/public' }}
 
     - name: Deploy via SSH
       uses: appleboy/ssh-action@v1.2.5
+      env:
+        APP_PATH: ${{ secrets.APP_PATH || '/home/cloudcomp-konserfebby/htdocs/konserfebby.cloudcomp.my.id/public' }}
       with:
         host: ${{ secrets.SSH_HOST }}
-        username: ${{ secrets.SSH_USERNAME }}
+        username: ${{ secrets.SSH_USERNAME || secrets.SSH_USERMAME }}
         password: ${{ secrets.SSH_PASSWORD }}
-        port: 22
+        port: ${{ secrets.SSH_PORT || 22 }}
+        envs: APP_PATH
+        script_stop: true
         script: |
-          cd /home/cloudcomp-konserfebby/htdocs/konserfebby.cloudcomp.my.id/public
-          git pull origin main
+          set -e
+          UPLOAD_DIR="$APP_PATH"
+          if [ -f "$APP_PATH/artisan" ]; then
+            ROOT="$APP_PATH"
+          elif [ -f "$APP_PATH/../artisan" ]; then
+            ROOT="$(cd "$APP_PATH/.." && pwd)"
+          else
+            echo "ERROR: artisan tidak ditemukan di $APP_PATH maupun folder induknya."
+            ls -la "$APP_PATH" "$APP_PATH/.."
+            exit 1
+          fi
+          echo "Project root: $ROOT"
+          cd "$ROOT"
+          if [ "$UPLOAD_DIR" != "$ROOT" ]; then
+            mv -f "$UPLOAD_DIR/vendor.tar.gz" "$ROOT/vendor.tar.gz"
+          fi
+          if [ ! -d .git ]; then
+            git init -q
+            git remote add origin https://github.com/${{ github.repository }}.git
+          fi
+          git fetch origin main
+          git reset --hard origin/main
           rm -rf vendor
           tar -xzf vendor.tar.gz
           rm -f vendor.tar.gz
           php artisan migrate --force
-          php artisan config:cache
+          php artisan optimize:clear
+          php artisan optimize
