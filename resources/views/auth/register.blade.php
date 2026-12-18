@@ -6,7 +6,7 @@
     <section class="management-card auth-card">
         <p class="eyebrow"><span class="eyebrow-dot"></span> AKUN KONSER.IN</p>
         <h1>Buat akun</h1>
-        <p class="intro-copy">Simpan dan kelola data profilmu dengan aman.</p>
+        <p class="intro-copy">Buat akun, verifikasi email, lalu pesan tiket konser.</p>
 
         <form class="management-form" method="POST" action="{{ route('register.store') }}">
             @csrf

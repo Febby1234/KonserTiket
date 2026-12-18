@@ -1,6 +1,7 @@
 <?php
 
 use App\Models\User;
+use Illuminate\Auth\Notifications\VerifyEmail;
 use Illuminate\Foundation\Testing\LazilyRefreshDatabase;
 use Illuminate\Support\Facades\Notification;
 
@@ -16,27 +17,27 @@ it('registers a user', function () {
         'password_confirmation' => 'secure-password',
     ]);
 
-    $response->assertRedirect(route('home'));
+    $response->assertRedirect(route('verification.notice'));
     $this->assertAuthenticated();
     $user = User::where('email', 'ayu@example.com')->firstOrFail();
     $this->assertDatabaseHas('users', [
         'email' => 'ayu@example.com',
         'email_verified_at' => null,
     ]);
-    Notification::assertNothingSent();
-    $this->get(route('home'))->assertOk();
+    Notification::assertSentTo($user, VerifyEmail::class);
+    $this->get(route('home'))->assertRedirect(route('verification.notice'));
 });
 
-it('allows an account with an unverified email to access the booking page', function () {
+it('blocks an account with an unverified email from booking', function () {
     $user = User::factory()->unverified()->create();
 
     $this->actingAs($user)
         ->get(route('home'))
-        ->assertOk();
+        ->assertRedirect(route('verification.notice'));
 
     $this->actingAs($user)
         ->post(route('bookings.store'), [])
-        ->assertSessionHasErrors(['name', 'email', 'phone', 'event', 'ticket_type', 'quantity']);
+        ->assertRedirect(route('verification.notice'));
 
     $this->assertDatabaseEmpty('bookings');
 });
@@ -53,6 +54,21 @@ it('logs in with valid credentials', function () {
     ]);
 
     $response->assertRedirect(route('home'));
+    $this->assertAuthenticatedAs($user);
+});
+
+it('redirects an unverified user to the verification notice after login', function () {
+    $user = User::factory()->unverified()->create([
+        'email' => 'unverified@example.com',
+        'password' => 'secure-password',
+    ]);
+
+    $response = $this->post(route('login.store'), [
+        'email' => $user->email,
+        'password' => 'secure-password',
+    ]);
+
+    $response->assertRedirect(route('verification.notice'));
     $this->assertAuthenticatedAs($user);
 });
 

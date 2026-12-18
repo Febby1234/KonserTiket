@@ -23,6 +23,16 @@ it('renders the authenticated profile form', function () {
         ->assertSee($user->email);
 });
 
+it('renders the profile page without raw Blade directives', function () {
+    $user = User::factory()->create();
+
+    $this->actingAs($user)
+        ->get(route('profile.show'))
+        ->assertOk()
+        ->assertSeeText('Profil')
+        ->assertDontSee('@endsection');
+});
+
 it('updates only the authenticated user profile', function () {
     $user = User::factory()->create([
         'name' => 'Ayu Lama',
@@ -44,7 +54,7 @@ it('updates only the authenticated user profile', function () {
     ]);
 });
 
-it('updates the account email without sending an email or requiring verification', function () {
+it('requires verification after changing the account email without sending a notification automatically', function () {
     Notification::fake();
     $verifiedAt = now()->startOfSecond();
     $user = User::factory()->create([
@@ -59,12 +69,13 @@ it('updates the account email without sending an email or requiring verification
         'password_confirmation' => '',
     ]);
 
-    $response->assertRedirect(route('profile.show'));
+    $response->assertRedirect(route('verification.notice'));
     $this->assertDatabaseHas('users', [
         'id' => $user->id,
         'email' => 'ayu.baru@example.com',
+        'email_verified_at' => null,
     ]);
-    expect($user->fresh()->email_verified_at->equalTo($verifiedAt))->toBeTrue();
+    expect($user->fresh()->email_verified_at)->toBeNull();
     Notification::assertNothingSent();
 });
 

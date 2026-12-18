@@ -162,6 +162,9 @@ jobs:
           rm -rf vendor
           tar -xzf vendor.tar.gz
           rm -f vendor.tar.gz
+          mkdir -p storage/framework/cache/data storage/framework/sessions storage/framework/views storage/logs bootstrap/cache
+          chmod -R ug+rwX storage bootstrap/cache
           php artisan migrate --force
           php artisan optimize:clear
           php artisan optimize
+          chmod -R ug+rwX storage bootstrap/cache

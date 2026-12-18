@@ -40,7 +40,18 @@ class ProfileController extends Controller
             $attributes['password'] = $validated['password'];
         }
 
+        $emailChanged = $attributes['email'] !== $user->email;
+
+        if ($emailChanged) {
+            $user->email_verified_at = null;
+        }
+
         $user->update($attributes);
+
+        if ($emailChanged) {
+            return to_route('verification.notice')
+                ->with('status', 'Email akun berubah. Verifikasi alamat email baru sebelum memesan tiket.');
+        }
 
         return to_route('profile.show')->with('status', 'Profil berhasil diperbarui.');
     }
