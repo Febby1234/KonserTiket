@@ -641,6 +641,11 @@ select:focus-visible {
     font-size: 9px;
 }
 
+.confirmation-card .confirmation-warning {
+    margin-top: 5px;
+    color: #9c4339;
+}
+
 .site-footer {
     width: min(1050px, calc(100% - 48px));
     min-height: 67px;

@@ -171,10 +171,10 @@
                     </div>
 
                     <button class="submit-button" type="submit">
-                        Kirim permintaan & konfirmasi email
+                        Kirim permintaan pemesanan
                         <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12h14M13 6l6 6-6 6"></path></svg>
                     </button>
-                    <p class="demo-note">Ringkasan permintaan dikirim ke emailmu. Ini demo: tidak ada pembayaran dan tiket belum diterbitkan.</p>
+                    <p class="demo-note">Kami akan mencoba mengirim ringkasan ke emailmu. Ini demo: tidak ada pembayaran dan tiket belum diterbitkan.</p>
                 </aside>
             </form>
 
@@ -184,8 +184,13 @@
                     <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="m5 12 4 4L19 6"></path></svg>
                 </span>
                 <div>
-                    <h2>Permintaan pesanan terkirim</h2>
-                    <p>{{ $booking['customerName'] }}, ringkasan {{ $booking['quantity'] }} tiket {{ $booking['ticketType'] }} untuk {{ $booking['eventTitle'] }} (Rp{{ $booking['totalPrice'] }}) telah dikirim ke {{ $booking['email'] }}.</p>
+                    <h2>Permintaan pesanan tersimpan</h2>
+                    <p>{{ $booking['customerName'] }}, permintaan {{ $booking['quantity'] }} tiket {{ $booking['ticketType'] }} untuk {{ $booking['eventTitle'] }} (Rp{{ $booking['totalPrice'] }}) sudah tersimpan.</p>
+                    @if ($booking['emailSent'])
+                        <p>Ringkasan pesanan telah dikirim ke {{ $booking['email'] }}.</p>
+                    @else
+                        <p class="confirmation-warning">Permintaan tersimpan, tetapi email konfirmasi gagal dikirim. Silakan hubungi penyelenggara untuk konfirmasi.</p>
+                    @endif
                     <p class="confirmation-disclaimer">Ini masih demo — email ini bukan tiket, tiket belum diterbitkan, dan tidak ada pembayaran.</p>
                 </div>
                 </section>

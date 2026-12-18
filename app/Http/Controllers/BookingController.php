@@ -7,8 +7,10 @@ use App\Models\Booking;
 use App\Models\Concert;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
+use Illuminate\Support\Facades\Log;
 use Illuminate\Support\Facades\Mail;
 use Illuminate\Validation\Rule;
+use Symfony\Component\Mailer\Exception\TransportExceptionInterface;
 
 class BookingController extends Controller
 {
@@ -46,16 +48,27 @@ class BookingController extends Controller
             'total_price' => $totalPrice,
         ]);
 
-        Mail::to($booking->customer_email)->send(new BookingConfirmation(
-            customerName: $booking->customer_name,
-            eventTitle: $booking->event_title,
-            eventDate: $booking->event_date,
-            venue: $booking->venue,
-            ticketType: $ticketLabel,
-            quantity: $booking->quantity,
-            unitPrice: $booking->unit_price,
-            totalPrice: $booking->total_price,
-        ));
+        $emailSent = true;
+
+        try {
+            Mail::to($booking->customer_email)->send(new BookingConfirmation(
+                customerName: $booking->customer_name,
+                eventTitle: $booking->event_title,
+                eventDate: $booking->event_date,
+                venue: $booking->venue,
+                ticketType: $ticketLabel,
+                quantity: $booking->quantity,
+                unitPrice: $booking->unit_price,
+                totalPrice: $booking->total_price,
+            ));
+        } catch (TransportExceptionInterface $exception) {
+            $emailSent = false;
+
+            Log::warning('Booking confirmation email delivery failed.', [
+                'booking_id' => $booking->id,
+                'exception' => $exception,
+            ]);
+        }
 
         return to_route('home')->with('booking_confirmation', [
             'customerName' => $booking->customer_name,
@@ -64,6 +77,7 @@ class BookingController extends Controller
             'quantity' => $booking->quantity,
             'ticketType' => $ticketLabel,
             'totalPrice' => number_format($booking->total_price, 0, ',', '.'),
+            'emailSent' => $emailSent,
         ]);
     }
 }
