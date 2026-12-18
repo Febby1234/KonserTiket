@@ -63,9 +63,11 @@ jobs:
 
       - name: Run PostgreSQL Migrations & Tests
         run: |
+          psql -h 127.0.0.1 -U postgres -d testing -v ON_ERROR_STOP=1 -c "CREATE ROLE anon NOLOGIN; CREATE ROLE authenticated NOLOGIN; CREATE PUBLICATION supabase_realtime;"
           php artisan migrate --env=testing
           php artisan test
         env:
+          PGPASSWORD: postgres
           DB_CONNECTION: pgsql
           DB_HOST: 127.0.0.1
           DB_PORT: 5432
