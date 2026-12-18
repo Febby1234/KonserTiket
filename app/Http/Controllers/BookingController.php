@@ -4,6 +4,7 @@ namespace App\Http\Controllers;
 
 use App\Mail\BookingConfirmation;
 use App\Models\Booking;
+use App\Models\Concert;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Mail;
@@ -17,14 +18,17 @@ class BookingController extends Controller
             'name' => ['required', 'string', 'max:100'],
             'email' => ['required', 'email', 'max:254'],
             'phone' => ['required', 'regex:/^\+?[0-9]{8,15}$/', 'max:16'],
-            'event' => ['required', Rule::in(array_keys(config('concerts')))],
+            'event' => ['required', Rule::exists('concerts', 'slug')->where('is_active', true)],
             'ticket_type' => ['required', Rule::in(['regular', 'vip'])],
             'quantity' => ['required', 'integer', 'between:1,5'],
         ]);
 
-        $concert = config('concerts.'.$validated['event']);
+        $concert = Concert::query()
+            ->where('slug', $validated['event'])
+            ->where('is_active', true)
+            ->firstOrFail();
         $ticketType = $validated['ticket_type'];
-        $unitPrice = $concert['prices'][$ticketType];
+        $unitPrice = $ticketType === 'vip' ? $concert->vip_price : $concert->regular_price;
         $totalPrice = $unitPrice * $validated['quantity'];
         $ticketLabel = $ticketType === 'vip' ? 'VIP' : 'Reguler';
 
@@ -33,9 +37,9 @@ class BookingController extends Controller
             'customer_email' => $validated['email'],
             'customer_phone' => $validated['phone'],
             'event_slug' => $validated['event'],
-            'event_title' => $concert['title'],
-            'event_date' => $concert['date'],
-            'venue' => $concert['venue'],
+            'event_title' => $concert->title,
+            'event_date' => $concert->event_date,
+            'venue' => $concert->venue,
             'ticket_type' => $ticketType,
             'quantity' => $validated['quantity'],
             'unit_price' => $unitPrice,

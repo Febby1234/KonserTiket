@@ -22,6 +22,21 @@
                 <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="4" y="10" width="16" height="11" rx="2"></rect><path d="M8 10V7a4 4 0 1 1 8 0v3"></path></svg>
                 Pemesanan tiket
             </span>
+            <nav class="account-links" aria-label="Akun">
+                @guest
+                    <a href="{{ route('login') }}">Masuk</a>
+                    <a href="{{ route('register') }}">Daftar</a>
+                @else
+                    <a href="{{ route('profile.show') }}">{{ auth()->user()->name }}</a>
+                    @can('manage-concerts')
+                        <a href="{{ route('admin.concerts.index') }}">Kelola konser</a>
+                    @endcan
+                    <form method="POST" action="{{ route('logout') }}">
+                        @csrf
+                        <button type="submit">Keluar</button>
+                    </form>
+                @endguest
+            </nav>
         </header>
 
         <main class="page-shell">
@@ -42,7 +57,7 @@
                 </div>
             @endif
 
-            <form class="booking-layout" id="booking-form" method="POST" action="{{ route('bookings.store') }}">
+            <form class="booking-layout" id="booking-form" method="POST" action="{{ route('bookings.store') }}" data-events-url="{{ route('concerts.live') }}">
                 @csrf
                 <div class="form-column">
                     <section class="form-card" aria-labelledby="contact-heading">
@@ -83,10 +98,11 @@
                             <span>Nama konser</span>
                             <select name="event" id="event-select" required>
                                 <option value="" selected disabled>Pilih konser</option>
-                                @foreach (config('concerts') as $slug => $concert)
-                                    <option value="{{ $slug }}" data-title="{{ $concert['title'] }}" data-date="{{ $concert['date'] }}" data-venue="{{ $concert['venue'] }}" data-regular="{{ $concert['prices']['regular'] }}" data-vip="{{ $concert['prices']['vip'] }}" @selected(old('event') === $slug)>{{ $concert['label'] }}</option>
+                                @foreach ($concerts as $concert)
+                                    <option value="{{ $concert->slug }}" data-title="{{ $concert->title }}" data-date="{{ $concert->event_date }}" data-venue="{{ $concert->venue }}" data-regular="{{ $concert->regular_price }}" data-vip="{{ $concert->vip_price }}" @selected(old('event') === $concert->slug)>{{ $concert->title }} — {{ $concert->venue }}</option>
                                 @endforeach
                             </select>
+                            <span class="field-hint" id="concert-sync-status" role="status" aria-live="polite">Daftar konser tersinkron otomatis.</span>
                         </label>
 
                         <fieldset class="ticket-options">

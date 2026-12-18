@@ -8,67 +8,118 @@ const formatPrice = (amount) => new Intl.NumberFormat('id-ID', {
     maximumFractionDigits: 0,
 }).format(amount);
 
-function getSelectedEvent() {
-    return eventSelect.selectedOptions[0];
-}
+if (bookingForm && eventSelect && ticketQuantity) {
+    function getSelectedEvent() {
+        return eventSelect.selectedOptions[0];
+    }
 
-function getTicketPrice() {
-    const selectedEvent = getSelectedEvent();
-    const ticketType = bookingForm.elements.ticket_type.value;
-    const priceAttribute = ticketType === 'vip' ? 'vip' : 'regular';
+    function getTicketPrice() {
+        const selectedEvent = getSelectedEvent();
+        const ticketType = bookingForm.elements.ticket_type.value;
+        const priceAttribute = ticketType === 'vip' ? 'vip' : 'regular';
 
-    return Number(selectedEvent.dataset[priceAttribute] || 0);
-}
+        return Number(selectedEvent.dataset[priceAttribute] || 0);
+    }
 
-function updateOrderSummary() {
-    const selectedEvent = getSelectedEvent();
-    const hasEvent = Boolean(selectedEvent.value);
-    const ticketPrice = hasEvent ? getTicketPrice() : 0;
-    const quantity = Math.min(5, Math.max(1, Number(ticketQuantity.value) || 1));
-    const ticketType = bookingForm.elements.ticket_type.value;
-    const regularPrice = Number(selectedEvent.dataset.regular || 0);
-    const vipPrice = Number(selectedEvent.dataset.vip || 0);
+    function updateOrderSummary() {
+        const selectedEvent = getSelectedEvent();
+        const hasEvent = Boolean(selectedEvent.value);
+        const ticketPrice = hasEvent ? getTicketPrice() : 0;
+        const quantity = Math.min(5, Math.max(1, Number(ticketQuantity.value) || 1));
+        const ticketType = bookingForm.elements.ticket_type.value;
+        const regularPrice = Number(selectedEvent.dataset.regular || 0);
+        const vipPrice = Number(selectedEvent.dataset.vip || 0);
 
-    document.querySelector('#regular-price').textContent = regularPrice > 0
-        ? formatPrice(regularPrice)
-        : 'Pilih konser';
-    document.querySelector('#vip-price').textContent = vipPrice > 0
-        ? formatPrice(vipPrice)
-        : 'Pilih konser';
-    document.querySelector('#summary-event-name').textContent = hasEvent
-        ? selectedEvent.dataset.title
-        : 'Konser pilihanmu';
-    document.querySelector('#summary-event-date').textContent = hasEvent
-        ? `${selectedEvent.dataset.date} · ${selectedEvent.dataset.venue}`
-        : 'Pilih konser untuk melihat detail';
-    document.querySelector('#summary-ticket').textContent = ticketType === 'vip' ? 'VIP' : 'Reguler';
-    document.querySelector('#summary-price').textContent = hasEvent ? formatPrice(ticketPrice) : '—';
-    document.querySelector('#summary-quantity').textContent = String(quantity);
-    document.querySelector('#summary-total').textContent = hasEvent
-        ? formatPrice(ticketPrice * quantity)
-        : '—';
-    document.querySelector('#quantity').textContent = String(quantity);
-    ticketQuantity.value = String(quantity);
-}
+        document.querySelector('#regular-price').textContent = regularPrice > 0
+            ? formatPrice(regularPrice)
+            : 'Pilih konser';
+        document.querySelector('#vip-price').textContent = vipPrice > 0
+            ? formatPrice(vipPrice)
+            : 'Pilih konser';
+        document.querySelector('#summary-event-name').textContent = hasEvent
+            ? selectedEvent.dataset.title
+            : 'Konser pilihanmu';
+        document.querySelector('#summary-event-date').textContent = hasEvent
+            ? `${selectedEvent.dataset.date} · ${selectedEvent.dataset.venue}`
+            : 'Pilih konser untuk melihat detail';
+        document.querySelector('#summary-ticket').textContent = ticketType === 'vip' ? 'VIP' : 'Reguler';
+        document.querySelector('#summary-price').textContent = hasEvent ? formatPrice(ticketPrice) : '—';
+        document.querySelector('#summary-quantity').textContent = String(quantity);
+        document.querySelector('#summary-total').textContent = hasEvent
+            ? formatPrice(ticketPrice * quantity)
+            : '—';
+        document.querySelector('#quantity').textContent = String(quantity);
+        ticketQuantity.value = String(quantity);
+    }
 
-eventSelect.addEventListener('change', () => {
-    updateOrderSummary();
-});
+    async function refreshConcerts() {
+        const status = document.querySelector('#concert-sync-status');
 
-bookingForm.querySelectorAll('input[name="ticket_type"]').forEach((input) => {
-    input.addEventListener('change', () => {
+        try {
+            const response = await fetch(bookingForm.dataset.eventsUrl, {
+                headers: { Accept: 'application/json' },
+                cache: 'no-store',
+            });
+
+            if (!response.ok) {
+                throw new Error(`Concert sync failed with HTTP ${response.status}`);
+            }
+
+            const concerts = await response.json();
+
+            if (!Array.isArray(concerts)) {
+                throw new Error('Concert sync returned an invalid response');
+            }
+
+            const selectedSlug = eventSelect.value;
+            const options = concerts.map((concert) => {
+                const option = new Option(`${concert.title} — ${concert.venue}`, concert.slug);
+                option.dataset.title = concert.title;
+                option.dataset.date = concert.event_date;
+                option.dataset.venue = concert.venue;
+                option.dataset.regular = String(concert.regular_price);
+                option.dataset.vip = String(concert.vip_price);
+                option.selected = concert.slug === selectedSlug;
+
+                return option;
+            });
+            const placeholder = new Option('Pilih konser', '', false, !options.some((option) => option.selected));
+            placeholder.disabled = true;
+            eventSelect.replaceChildren(placeholder, ...options);
+
+            if (!options.some((option) => option.selected)) {
+                eventSelect.value = '';
+            }
+
+            updateOrderSummary();
+            status.textContent = 'Daftar konser tersinkron otomatis.';
+        } catch (error) {
+            console.error(error);
+            status.textContent = 'Sinkronisasi gagal; data terakhir tetap ditampilkan.';
+        }
+    }
+
+    eventSelect.addEventListener('change', updateOrderSummary);
+
+    bookingForm.querySelectorAll('input[name="ticket_type"]').forEach((input) => {
+        input.addEventListener('change', updateOrderSummary);
+    });
+
+    document.querySelector('#decrease-quantity').addEventListener('click', () => {
+        ticketQuantity.value = String(Math.max(1, Number(ticketQuantity.value) - 1));
         updateOrderSummary();
     });
-});
 
-document.querySelector('#decrease-quantity').addEventListener('click', () => {
-    ticketQuantity.value = String(Math.max(1, Number(ticketQuantity.value) - 1));
+    document.querySelector('#increase-quantity').addEventListener('click', () => {
+        ticketQuantity.value = String(Math.min(5, Number(ticketQuantity.value) + 1));
+        updateOrderSummary();
+    });
+
     updateOrderSummary();
-});
-
-document.querySelector('#increase-quantity').addEventListener('click', () => {
-    ticketQuantity.value = String(Math.min(5, Number(ticketQuantity.value) + 1));
-    updateOrderSummary();
-});
-
-updateOrderSummary();
+    refreshConcerts();
+    window.setInterval(() => {
+        if (!document.hidden) {
+            refreshConcerts();
+        }
+    }, 4000);
+}

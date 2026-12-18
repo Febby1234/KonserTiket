@@ -1,6 +1,7 @@
 <?php
 
 use App\Mail\BookingConfirmation;
+use App\Models\Concert;
 use Illuminate\Foundation\Testing\LazilyRefreshDatabase;
 use Illuminate\Support\Facades\Mail;
 
@@ -8,6 +9,15 @@ uses(LazilyRefreshDatabase::class);
 
 it('sends the customer a confirmation with the server-calculated order total', function () {
     Mail::fake();
+
+    Concert::factory()->create([
+        'slug' => 'pestapora',
+        'title' => 'Pestapora 2027',
+        'event_date' => '13–14 Februari 2027',
+        'venue' => 'Gambir Expo, Jakarta',
+        'regular_price' => 450000,
+        'vip_price' => 720000,
+    ]);
 
     $response = $this->post(route('bookings.store'), [
         'name' => 'Febby Putri',
@@ -66,5 +76,30 @@ it('rejects invalid concert selections without sending an email', function () {
 
     $this->assertDatabaseEmpty('bookings');
 
+    Mail::assertNothingSent();
+});
+
+it('rejects concerts that have been hidden from the booking form', function () {
+    Mail::fake();
+
+    Concert::factory()->create([
+        'slug' => 'hidden-concert',
+        'is_active' => false,
+    ]);
+
+    $response = $this->from(route('home'))->post(route('bookings.store'), [
+        'name' => 'Febby Putri',
+        'email' => 'febby@example.com',
+        'phone' => '081234567890',
+        'event' => 'hidden-concert',
+        'ticket_type' => 'regular',
+        'quantity' => 1,
+    ]);
+
+    $response
+        ->assertRedirect(route('home'))
+        ->assertSessionHasErrors('event');
+
+    $this->assertDatabaseEmpty('bookings');
     Mail::assertNothingSent();
 });
