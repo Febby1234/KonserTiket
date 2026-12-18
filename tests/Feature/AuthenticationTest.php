@@ -1,14 +1,20 @@
 <?php
 
 use App\Models\User;
-use Illuminate\Auth\Notifications\VerifyEmail;
 use Illuminate\Foundation\Testing\LazilyRefreshDatabase;
-use Illuminate\Support\Facades\Notification;
+use Illuminate\Http\Client\Request as ClientRequest;
+use Illuminate\Support\Facades\Http;
 
 uses(LazilyRefreshDatabase::class);
 
-it('registers a user', function () {
-    Notification::fake();
+it('registers a user through Supabase Auth and asks them to verify their email', function () {
+    configureSupabaseAuthForTests();
+    Http::fake([
+        '*/auth/v1/signup*' => Http::response([
+            'id' => '5a620e7c-a953-4ff2-85b5-4c8758e57e1c',
+            'email' => 'ayu@example.com',
+        ], 200),
+    ]);
 
     $response = $this->post(route('register.store'), [
         'name' => 'Ayu Pratama',
@@ -18,14 +24,11 @@ it('registers a user', function () {
     ]);
 
     $response->assertRedirect(route('verification.notice'));
-    $this->assertAuthenticated();
-    $user = User::where('email', 'ayu@example.com')->firstOrFail();
-    $this->assertDatabaseHas('users', [
-        'email' => 'ayu@example.com',
-        'email_verified_at' => null,
-    ]);
-    Notification::assertSentTo($user, VerifyEmail::class);
-    $this->get(route('home'))->assertRedirect(route('verification.notice'));
+    $this->assertGuest();
+    $response->assertSessionHas('supabase_pending_email', 'ayu@example.com');
+    $this->assertDatabaseMissing('users', ['email' => 'ayu@example.com']);
+
+    Http::assertSentCount(1);
 });
 
 it('blocks an account with an unverified email from booking', function () {
@@ -42,10 +45,24 @@ it('blocks an account with an unverified email from booking', function () {
     $this->assertDatabaseEmpty('bookings');
 });
 
-it('logs in with valid credentials', function () {
+it('logs in with a confirmed Supabase account and links its local account', function () {
+    configureSupabaseAuthForTests();
     $user = User::factory()->create([
         'email' => 'member@example.com',
         'password' => 'secure-password',
+    ]);
+
+    Http::fake([
+        '*/auth/v1/token*' => Http::response([
+            'access_token' => 'test-access-token',
+            'refresh_token' => 'test-refresh-token',
+        ], 200),
+        '*/auth/v1/user' => Http::response([
+            'id' => '8fd8c67a-cc33-49db-8e13-6d2599c81a6b',
+            'email' => 'member@example.com',
+            'email_confirmed_at' => now()->toISOString(),
+            'user_metadata' => ['name' => $user->name],
+        ], 200),
     ]);
 
     $response = $this->post(route('login.store'), [
@@ -55,27 +72,30 @@ it('logs in with valid credentials', function () {
 
     $response->assertRedirect(route('home'));
     $this->assertAuthenticatedAs($user);
+    expect($user->fresh()->supabase_user_id)->toBe('8fd8c67a-cc33-49db-8e13-6d2599c81a6b')
+        ->and($user->fresh()->email_verified_at)->not->toBeNull();
 });
 
-it('redirects an unverified user to the verification notice after login', function () {
-    $user = User::factory()->unverified()->create([
+it('redirects an unconfirmed Supabase account to the verification notice', function () {
+    configureSupabaseAuthForTests();
+    Http::fake([
+        '*/auth/v1/token*' => Http::response(['msg' => 'Email not confirmed'], 400),
+    ]);
+
+    $response = $this->post(route('login.store'), [
         'email' => 'unverified@example.com',
         'password' => 'secure-password',
     ]);
 
-    $response = $this->post(route('login.store'), [
-        'email' => $user->email,
-        'password' => 'secure-password',
-    ]);
-
     $response->assertRedirect(route('verification.notice'));
-    $this->assertAuthenticatedAs($user);
+    $this->assertGuest();
+    $response->assertSessionHas('supabase_pending_email', 'unverified@example.com');
 });
 
-it('rejects invalid login credentials', function () {
-    User::factory()->create([
-        'email' => 'member@example.com',
-        'password' => 'secure-password',
+it('rejects invalid Supabase login credentials', function () {
+    configureSupabaseAuthForTests();
+    Http::fake([
+        '*/auth/v1/token*' => Http::response(['msg' => 'Invalid login credentials'], 400),
     ]);
 
     $response = $this->from(route('login'))->post(route('login.store'), [
@@ -89,7 +109,10 @@ it('rejects invalid login credentials', function () {
 });
 
 it('limits repeated login attempts for the same account and client', function () {
-    User::factory()->create(['email' => 'limited@example.com']);
+    configureSupabaseAuthForTests();
+    Http::fake([
+        '*/auth/v1/token*' => Http::response(['msg' => 'Invalid login credentials'], 400),
+    ]);
 
     foreach (range(1, 6) as $attempt) {
         $this->post(route('login.store'), [
@@ -104,11 +127,11 @@ it('limits repeated login attempts for the same account and client', function ()
     ])->assertTooManyRequests();
 });
 
-it('logs out and invalidates the authenticated session', function () {
+it('logs out and invalidates the Laravel session', function () {
     $user = User::factory()->create();
 
     $response = $this->actingAs($user)->post(route('logout'));
 
-    $response->assertRedirect(route('home'));
+    $response->assertRedirect(route('login'));
     $this->assertGuest();
 });
