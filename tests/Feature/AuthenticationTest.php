@@ -1,11 +1,15 @@
 <?php
 
 use App\Models\User;
+use Illuminate\Auth\Notifications\VerifyEmail;
 use Illuminate\Foundation\Testing\LazilyRefreshDatabase;
+use Illuminate\Support\Facades\Notification;
 
 uses(LazilyRefreshDatabase::class);
 
 it('registers a user', function () {
+    Notification::fake();
+
     $response = $this->post(route('register.store'), [
         'name' => 'Ayu Pratama',
         'email' => 'ayu@example.com',
@@ -13,11 +17,14 @@ it('registers a user', function () {
         'password_confirmation' => 'secure-password',
     ]);
 
-    $response->assertRedirect(route('profile.show'));
+    $response->assertRedirect(route('verification.notice'));
     $this->assertAuthenticated();
+    $user = User::where('email', 'ayu@example.com')->firstOrFail();
     $this->assertDatabaseHas('users', [
         'email' => 'ayu@example.com',
+        'email_verified_at' => null,
     ]);
+    Notification::assertSentTo($user, VerifyEmail::class);
 });
 
 it('logs in with valid credentials', function () {
@@ -33,6 +40,20 @@ it('logs in with valid credentials', function () {
 
     $response->assertRedirect(route('home'));
     $this->assertAuthenticatedAs($user);
+});
+
+it('sends an unverified user to the verification notice before booking', function () {
+    $user = User::factory()->unverified()->create();
+
+    $this->actingAs($user)
+        ->get(route('home'))
+        ->assertRedirect(route('verification.notice'));
+
+    $this->actingAs($user)
+        ->post(route('bookings.store'), [])
+        ->assertRedirect(route('verification.notice'));
+
+    $this->assertDatabaseEmpty('bookings');
 });
 
 it('rejects invalid login credentials', function () {

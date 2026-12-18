@@ -20,6 +20,9 @@
             <nav class="account-links" aria-label="Navigasi akun">
                 <a href="{{ route('home') }}">Pemesanan</a>
                 @auth
+                    @if (auth()->user()->hasVerifiedEmail())
+                        <a href="{{ route('bookings.index') }}">Pesanan saya</a>
+                    @endif
                     <a href="{{ route('profile.show') }}">Profil</a>
                     <form method="POST" action="{{ route('logout') }}">
                         @csrf

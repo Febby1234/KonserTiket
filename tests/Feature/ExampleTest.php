@@ -1,11 +1,15 @@
 <?php
 
+use App\Models\User;
 use Illuminate\Foundation\Testing\LazilyRefreshDatabase;
 
 uses(LazilyRefreshDatabase::class);
 
-it('returns a successful response', function () {
-    $response = $this->get('/');
+it('requires a verified account to access the booking page', function () {
+    $this->get('/')
+        ->assertRedirect(route('login'));
+
+    $response = $this->actingAs(User::factory()->create())->get('/');
 
     $response
         ->assertStatus(200)

@@ -2,6 +2,8 @@
 
 use App\Mail\BookingConfirmation;
 use App\Models\Booking;
+use App\Models\User;
+use Carbon\Carbon;
 use Illuminate\Foundation\Testing\LazilyRefreshDatabase;
 use Illuminate\Support\Facades\Log;
 use Illuminate\Support\Facades\Mail;
@@ -10,9 +12,11 @@ use Symfony\Component\Mailer\Exception\TransportException;
 uses(LazilyRefreshDatabase::class);
 
 it('sends the customer a confirmation with the server-calculated order total', function () {
+    $this->travelTo(Carbon::parse('2027-01-01T12:00:00+07:00'));
     Mail::fake();
+    $user = User::factory()->create();
 
-    $response = $this->post(route('bookings.store'), [
+    $response = $this->actingAs($user)->post(route('bookings.store'), [
         'name' => 'Febby Putri',
         'email' => 'febby@example.com',
         'phone' => '081234567890',
@@ -42,9 +46,10 @@ it('sends the customer a confirmation with the server-calculated order total', f
 
     Mail::assertSent(BookingConfirmation::class, function (BookingConfirmation $mail): bool {
         $mail->assertTo('febby@example.com');
-        $mail->assertHasSubject('Konfirmasi permintaan tiket konser');
+        $mail->assertHasSubject('Konfirmasi pesanan tiket — Pestapora 2027');
         $mail->assertSeeInHtml('Pestapora 2027');
         $mail->assertSeeInHtml('Rp900.000');
+        $mail->assertSeeInHtml('belum ada pembayaran');
 
         return $mail->customerName === 'Febby Putri'
             && $mail->quantity === 2
@@ -53,7 +58,9 @@ it('sends the customer a confirmation with the server-calculated order total', f
 });
 
 it('keeps the booking and clearly reports when the mail provider rejects delivery', function () {
+    $this->travelTo(Carbon::parse('2027-01-01T12:00:00+07:00'));
     Booking::factory()->create();
+    $user = User::factory()->create();
 
     Mail::expects('to')
         ->with('febby@example.com')
@@ -67,7 +74,7 @@ it('keeps the booking and clearly reports when the mail provider rejects deliver
                 && $context['exception'] instanceof TransportException;
         });
 
-    $response = $this->post(route('bookings.store'), [
+    $response = $this->actingAs($user)->post(route('bookings.store'), [
         'name' => 'Febby Putri',
         'email' => 'febby@example.com',
         'phone' => '081234567890',
@@ -81,7 +88,7 @@ it('keeps the booking and clearly reports when the mail provider rejects deliver
         ->assertSessionHas('booking_confirmation.emailSent', false)
         ->assertSessionHas('booking_confirmation.totalPrice', '450.000');
 
-    $this->get(route('home'))
+    $this->actingAs($user)->get(route('home'))
         ->assertOk()
         ->assertSeeText('Permintaan pesanan tersimpan')
         ->assertSeeText('email konfirmasi gagal dikirim');
@@ -93,9 +100,11 @@ it('keeps the booking and clearly reports when the mail provider rejects deliver
 });
 
 it('rejects invalid concert selections without sending an email', function () {
+    $this->travelTo(Carbon::parse('2027-01-01T12:00:00+07:00'));
     Mail::fake();
+    $user = User::factory()->create();
 
-    $response = $this->from(route('home'))->post(route('bookings.store'), [
+    $response = $this->actingAs($user)->from(route('home'))->post(route('bookings.store'), [
         'name' => 'Febby Putri',
         'email' => 'febby@example.com',
         'phone' => '081234567890',

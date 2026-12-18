@@ -1,7 +1,10 @@
 <?php
 
+use App\Models\Booking;
 use App\Models\User;
+use Illuminate\Auth\Notifications\VerifyEmail;
 use Illuminate\Foundation\Testing\LazilyRefreshDatabase;
+use Illuminate\Support\Facades\Notification;
 
 uses(LazilyRefreshDatabase::class);
 
@@ -29,7 +32,7 @@ it('updates only the authenticated user profile', function () {
 
     $response = $this->actingAs($user)->put(route('profile.update'), [
         'name' => 'Ayu Baru',
-        'email' => 'ayu.baru@example.com',
+        'email' => 'ayu@example.com',
         'password' => '',
         'password_confirmation' => '',
     ]);
@@ -38,8 +41,28 @@ it('updates only the authenticated user profile', function () {
     $this->assertDatabaseHas('users', [
         'id' => $user->id,
         'name' => 'Ayu Baru',
-        'email' => 'ayu.baru@example.com',
+        'email' => 'ayu@example.com',
     ]);
+});
+
+it('requires a new email verification after changing the account email', function () {
+    Notification::fake();
+    $user = User::factory()->create(['email' => 'ayu@example.com']);
+
+    $response = $this->actingAs($user)->put(route('profile.update'), [
+        'name' => $user->name,
+        'email' => 'ayu.baru@example.com',
+        'password' => '',
+        'password_confirmation' => '',
+    ]);
+
+    $response->assertRedirect(route('verification.notice'));
+    $this->assertDatabaseHas('users', [
+        'id' => $user->id,
+        'email' => 'ayu.baru@example.com',
+        'email_verified_at' => null,
+    ]);
+    Notification::assertSentTo($user, VerifyEmail::class);
 });
 
 it('keeps the profile when account deletion password is incorrect', function () {
@@ -57,6 +80,7 @@ it('deletes the authenticated account after password confirmation', function () 
     $user = User::factory()->create([
         'password' => 'secure-password',
     ]);
+    $booking = Booking::factory()->for($user)->create();
 
     $response = $this->actingAs($user)->delete(route('profile.destroy'), [
         'password' => 'secure-password',
@@ -64,5 +88,6 @@ it('deletes the authenticated account after password confirmation', function () 
 
     $response->assertRedirect(route('home'));
     $this->assertModelMissing($user);
+    $this->assertModelMissing($booking);
     $this->assertGuest();
 });

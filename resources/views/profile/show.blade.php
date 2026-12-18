@@ -20,7 +20,7 @@
 
         <div class="danger-zone">
             <h2>Hapus akun</h2>
-            <p class="intro-copy">Akunmu akan dihapus permanen. Masukkan kata sandi untuk mengonfirmasi.</p>
+            <p class="intro-copy">Akun dan semua pesanan demo terkait akan dihapus permanen. Masukkan kata sandi untuk mengonfirmasi.</p>
             <form class="management-form" method="POST" action="{{ route('profile.destroy') }}">
                 @csrf
                 @method('DELETE')

@@ -2,6 +2,7 @@
 
 namespace App\Http\Controllers;
 
+use Carbon\Carbon;
 use Illuminate\Http\JsonResponse;
 
 class LiveConcertController extends Controller
@@ -12,6 +13,7 @@ class LiveConcertController extends Controller
     public function __invoke(): JsonResponse
     {
         $concerts = collect(config('concerts', []))
+            ->filter(fn (array $concert): bool => Carbon::parse($concert['editable_until'])->isFuture())
             ->map(function (array $concert, string $slug): array {
                 return [
                     'slug' => $slug,

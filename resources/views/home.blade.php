@@ -27,6 +27,7 @@
                     <a href="{{ route('login') }}">Masuk</a>
                     <a href="{{ route('register') }}">Daftar</a>
                 @else
+                    <a href="{{ route('bookings.index') }}">Pesanan saya</a>
                     <a href="{{ route('profile.show') }}">{{ auth()->user()->name }}</a>
                     <form method="POST" action="{{ route('logout') }}">
                         @csrf
@@ -69,11 +70,11 @@
                         <div class="fields-grid">
                             <label class="field field-full">
                                 <span>Nama lengkap</span>
-                                <input name="name" type="text" autocomplete="name" placeholder="Contoh: Nama Lengkap" value="{{ old('name') }}" required maxlength="100">
+                                <input name="name" type="text" autocomplete="name" placeholder="Contoh: Nama Lengkap" value="{{ old('name', auth()->user()->name) }}" required maxlength="100">
                             </label>
                             <label class="field">
                                 <span>Email</span>
-                                <input name="email" type="email" autocomplete="email" placeholder="nama@email.com" value="{{ old('email') }}" required maxlength="254">
+                                <input name="email" type="email" autocomplete="email" placeholder="nama@email.com" value="{{ old('email', auth()->user()->email) }}" required maxlength="254">
                             </label>
                             <label class="field">
                                 <span>Nomor telepon</span>

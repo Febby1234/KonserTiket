@@ -1,11 +1,14 @@
 <?php
 
+use App\Models\User;
+use Carbon\Carbon;
 use Illuminate\Foundation\Testing\LazilyRefreshDatabase;
 
 uses(LazilyRefreshDatabase::class);
 
 it('renders configured concerts on the booking page without querying the concerts table', function () {
-    $response = $this->get(route('home'));
+    $this->travelTo(Carbon::parse('2027-01-01T12:00:00+07:00'));
+    $response = $this->actingAs(User::factory()->create())->get(route('home'));
 
     $response->assertOk()
         ->assertSee('value="pestapora"', false)
@@ -13,7 +16,8 @@ it('renders configured concerts on the booking page without querying the concert
 });
 
 it('returns configured concerts from the live catalog endpoint', function () {
-    $response = $this->getJson(route('concerts.live'));
+    $this->travelTo(Carbon::parse('2027-01-01T12:00:00+07:00'));
+    $response = $this->actingAs(User::factory()->create())->getJson(route('concerts.live'));
 
     $response->assertOk()
         ->assertJsonPath('0.slug', 'pestapora')
@@ -22,14 +26,15 @@ it('returns configured concerts from the live catalog endpoint', function () {
 });
 
 it('explains when no concerts are configured', function () {
+    $this->travelTo(Carbon::parse('2027-01-01T12:00:00+07:00'));
     config()->set('concerts', []);
 
-    $this->get(route('home'))
+    $this->actingAs(User::factory()->create())->get(route('home'))
         ->assertOk()
         ->assertSeeText('Belum ada konser tersedia.')
         ->assertSee('<button class="submit-button" type="submit" disabled>', false);
 
-    $this->getJson(route('concerts.live'))
+    $this->actingAs(User::factory()->create())->getJson(route('concerts.live'))
         ->assertOk()
         ->assertJsonCount(0);
 });

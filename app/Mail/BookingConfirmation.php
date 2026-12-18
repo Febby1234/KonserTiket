@@ -13,6 +13,7 @@ class BookingConfirmation extends Mailable
     use Queueable, SerializesModels;
 
     public function __construct(
+        public int $bookingId,
         public string $customerName,
         public string $eventTitle,
         public string $eventDate,
@@ -21,12 +22,13 @@ class BookingConfirmation extends Mailable
         public int $quantity,
         public int $unitPrice,
         public int $totalPrice,
+        public bool $isUpdate = false,
     ) {}
 
     public function envelope(): Envelope
     {
         return new Envelope(
-            subject: 'Konfirmasi permintaan tiket konser',
+            subject: ($this->isUpdate ? 'Pembaruan pesanan tiket' : 'Konfirmasi pesanan tiket').' — '.$this->eventTitle,
         );
     }
 

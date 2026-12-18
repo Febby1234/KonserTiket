@@ -6,7 +6,7 @@
     <section class="management-card auth-card">
         <p class="eyebrow"><span class="eyebrow-dot"></span> AKUN KONSER.IN</p>
         <h1>Masuk</h1>
-        <p class="intro-copy">Masuk untuk mengelola profil. Panel konser tersedia khusus admin.</p>
+        <p class="intro-copy">Masuk untuk memesan tiket dan mengelola pesananmu.</p>
 
         @if ($errors->any())
             <div class="form-errors" role="alert">

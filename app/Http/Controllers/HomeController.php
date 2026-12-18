@@ -2,6 +2,7 @@
 
 namespace App\Http\Controllers;
 
+use Carbon\Carbon;
 use Illuminate\View\View;
 
 class HomeController extends Controller
@@ -11,6 +12,10 @@ class HomeController extends Controller
      */
     public function __invoke(): View
     {
-        return view('home', ['concerts' => config('concerts', [])]);
+        $concerts = collect(config('concerts', []))
+            ->filter(fn (array $concert): bool => Carbon::parse($concert['editable_until'])->isFuture())
+            ->all();
+
+        return view('home', ['concerts' => $concerts]);
     }
 }
