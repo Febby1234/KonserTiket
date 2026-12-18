@@ -36,6 +36,14 @@ it('renders active database concerts on the booking page', function () {
         ->assertDontSeeText('Konser Disembunyikan');
 });
 
+it('explains when no active concerts are available for booking', function () {
+    $response = $this->get(route('home'));
+
+    $response->assertOk()
+        ->assertSeeText('Belum ada konser aktif.')
+        ->assertSee('<button class="submit-button" type="submit" disabled>', false);
+});
+
 it('seeds the current concert catalog without overwriting admin changes', function () {
     $concert = Concert::factory()->create([
         'slug' => 'pestapora',

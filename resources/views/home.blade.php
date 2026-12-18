@@ -103,6 +103,9 @@
                                 @endforeach
                             </select>
                             <span class="field-hint" id="concert-sync-status" role="status" aria-live="polite">Daftar konser tersinkron otomatis.</span>
+                            @if ($concerts->isEmpty())
+                                <span class="empty-concert-note" role="status">Belum ada konser aktif. Silakan coba lagi nanti atau hubungi admin.</span>
+                            @endif
                         </label>
 
                         <fieldset class="ticket-options">
@@ -170,7 +173,7 @@
                         <strong id="summary-total">—</strong>
                     </div>
 
-                    <button class="submit-button" type="submit">
+                    <button class="submit-button" type="submit" @disabled($concerts->isEmpty())>
                         Kirim permintaan pemesanan
                         <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12h14M13 6l6 6-6 6"></path></svg>
                     </button>

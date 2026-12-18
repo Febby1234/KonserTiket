@@ -646,6 +646,18 @@ select:focus-visible {
     color: #9c4339;
 }
 
+.empty-concert-note {
+    color: #9c4339;
+    font-size: 10px;
+    font-weight: 500;
+}
+
+.submit-button:disabled {
+    cursor: not-allowed;
+    opacity: .6;
+    transform: none;
+}
+
 .site-footer {
     width: min(1050px, calc(100% - 48px));
     min-height: 67px;
