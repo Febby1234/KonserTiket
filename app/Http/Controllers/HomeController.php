@@ -2,7 +2,6 @@
 
 namespace App\Http\Controllers;
 
-use App\Models\Concert;
 use Illuminate\View\View;
 
 class HomeController extends Controller
@@ -12,11 +11,6 @@ class HomeController extends Controller
      */
     public function __invoke(): View
     {
-        return view('home', [
-            'concerts' => Concert::query()
-                ->where('is_active', true)
-                ->orderBy('id')
-                ->get(),
-        ]);
+        return view('home', ['concerts' => config('concerts', [])]);
     }
 }

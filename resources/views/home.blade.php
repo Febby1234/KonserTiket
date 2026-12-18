@@ -28,9 +28,6 @@
                     <a href="{{ route('register') }}">Daftar</a>
                 @else
                     <a href="{{ route('profile.show') }}">{{ auth()->user()->name }}</a>
-                    @can('manage-concerts')
-                        <a href="{{ route('admin.concerts.index') }}">Kelola konser</a>
-                    @endcan
                     <form method="POST" action="{{ route('logout') }}">
                         @csrf
                         <button type="submit">Keluar</button>
@@ -98,13 +95,13 @@
                             <span>Nama konser</span>
                             <select name="event" id="event-select" required>
                                 <option value="" selected disabled>Pilih konser</option>
-                                @foreach ($concerts as $concert)
-                                    <option value="{{ $concert->slug }}" data-title="{{ $concert->title }}" data-date="{{ $concert->event_date }}" data-venue="{{ $concert->venue }}" data-regular="{{ $concert->regular_price }}" data-vip="{{ $concert->vip_price }}" @selected(old('event') === $concert->slug)>{{ $concert->title }} — {{ $concert->venue }}</option>
+                                @foreach ($concerts as $slug => $concert)
+                                    <option value="{{ $slug }}" data-title="{{ $concert['title'] }}" data-date="{{ $concert['date'] }}" data-venue="{{ $concert['venue'] }}" data-regular="{{ $concert['prices']['regular'] }}" data-vip="{{ $concert['prices']['vip'] }}" @selected(old('event') === $slug)>{{ $concert['label'] }}</option>
                                 @endforeach
                             </select>
                             <span class="field-hint" id="concert-sync-status" role="status" aria-live="polite">Daftar konser tersinkron otomatis.</span>
-                            @if ($concerts->isEmpty())
-                                <span class="empty-concert-note" role="status">Belum ada konser aktif. Silakan coba lagi nanti atau hubungi admin.</span>
+                            @if (empty($concerts))
+                                <span class="empty-concert-note" role="status">Belum ada konser tersedia.</span>
                             @endif
                         </label>
 
@@ -173,7 +170,7 @@
                         <strong id="summary-total">—</strong>
                     </div>
 
-                    <button class="submit-button" type="submit" @disabled($concerts->isEmpty())>
+                    <button class="submit-button" type="submit" @disabled(empty($concerts))>
                         Kirim permintaan pemesanan
                         <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12h14M13 6l6 6-6 6"></path></svg>
                     </button>

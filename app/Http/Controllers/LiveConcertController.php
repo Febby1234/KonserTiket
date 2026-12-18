@@ -2,7 +2,6 @@
 
 namespace App\Http\Controllers;
 
-use App\Models\Concert;
 use Illuminate\Http\JsonResponse;
 
 class LiveConcertController extends Controller
@@ -12,11 +11,21 @@ class LiveConcertController extends Controller
      */
     public function __invoke(): JsonResponse
     {
+        $concerts = collect(config('concerts', []))
+            ->map(function (array $concert, string $slug): array {
+                return [
+                    'slug' => $slug,
+                    'title' => $concert['title'],
+                    'event_date' => $concert['date'],
+                    'venue' => $concert['venue'],
+                    'regular_price' => $concert['prices']['regular'],
+                    'vip_price' => $concert['prices']['vip'],
+                ];
+            })
+            ->values();
+
         return response()
-            ->json(Concert::query()
-                ->where('is_active', true)
-                ->orderBy('id')
-                ->get(['slug', 'title', 'event_date', 'venue', 'regular_price', 'vip_price']))
+            ->json($concerts)
             ->header('Cache-Control', 'no-store');
     }
 }

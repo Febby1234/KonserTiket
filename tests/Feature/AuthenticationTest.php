@@ -5,20 +5,18 @@ use Illuminate\Foundation\Testing\LazilyRefreshDatabase;
 
 uses(LazilyRefreshDatabase::class);
 
-it('registers a user without granting admin privileges', function () {
+it('registers a user', function () {
     $response = $this->post(route('register.store'), [
         'name' => 'Ayu Pratama',
         'email' => 'ayu@example.com',
         'password' => 'secure-password',
         'password_confirmation' => 'secure-password',
-        'is_admin' => true,
     ]);
 
     $response->assertRedirect(route('profile.show'));
     $this->assertAuthenticated();
     $this->assertDatabaseHas('users', [
         'email' => 'ayu@example.com',
-        'is_admin' => false,
     ]);
 });
 
@@ -76,12 +74,4 @@ it('logs out and invalidates the authenticated session', function () {
 
     $response->assertRedirect(route('home'));
     $this->assertGuest();
-});
-
-it('grants admin access through the explicit artisan command', function () {
-    $user = User::factory()->create(['email' => 'promoted@example.com']);
-
-    $this->artisan('app:make-admin', ['email' => $user->email])->assertExitCode(0);
-
-    expect($user->fresh()->is_admin)->toBeTrue();
 });

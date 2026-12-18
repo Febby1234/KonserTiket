@@ -1,6 +1,5 @@
 <?php
 
-use App\Http\Controllers\Admin\ConcertController;
 use App\Http\Controllers\Auth\AuthenticatedSessionController;
 use App\Http\Controllers\Auth\RegisteredUserController;
 use App\Http\Controllers\BookingController;
@@ -33,10 +32,3 @@ Route::middleware('auth')->group(function (): void {
     Route::put('/profile', [ProfileController::class, 'update'])->name('profile.update');
     Route::delete('/profile', [ProfileController::class, 'destroy'])->name('profile.destroy');
 });
-
-Route::middleware(['auth', 'can:manage-concerts'])
-    ->prefix('admin')
-    ->name('admin.')
-    ->group(function (): void {
-        Route::resource('concerts', ConcertController::class)->except(['show']);
-    });

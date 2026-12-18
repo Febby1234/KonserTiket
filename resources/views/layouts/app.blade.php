@@ -21,9 +21,6 @@
                 <a href="{{ route('home') }}">Pemesanan</a>
                 @auth
                     <a href="{{ route('profile.show') }}">Profil</a>
-                    @can('manage-concerts')
-                        <a href="{{ route('admin.concerts.index') }}">Kelola konser</a>
-                    @endcan
                     <form method="POST" action="{{ route('logout') }}">
                         @csrf
                         <button type="submit">Keluar</button>
