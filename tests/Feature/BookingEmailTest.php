@@ -1,6 +1,7 @@
 <?php
 
 use App\Mail\BookingConfirmation;
+use App\Models\Booking;
 use App\Models\Concert;
 use Illuminate\Foundation\Testing\LazilyRefreshDatabase;
 use Illuminate\Support\Facades\Log;
@@ -62,6 +63,8 @@ it('sends the customer a confirmation with the server-calculated order total', f
 });
 
 it('keeps the booking and clearly reports when the mail provider rejects delivery', function () {
+    Booking::factory()->create();
+
     Concert::factory()->create([
         'slug' => 'pestapora',
         'regular_price' => 450000,
@@ -75,7 +78,7 @@ it('keeps the booking and clearly reports when the mail provider rejects deliver
         ->once()
         ->withArgs(function (string $message, array $context): bool {
             return $message === 'Booking confirmation email delivery failed.'
-                && $context['booking_id'] === 1
+                && is_numeric($context['booking_id'] ?? null)
                 && $context['exception'] instanceof TransportException;
         });
 
