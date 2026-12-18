@@ -5,7 +5,7 @@ use Illuminate\Foundation\Testing\LazilyRefreshDatabase;
 
 uses(LazilyRefreshDatabase::class);
 
-it('requires a verified account to access the booking page', function () {
+it('requires an account to access the booking page', function () {
     $this->get('/')
         ->assertRedirect(route('login'));
 

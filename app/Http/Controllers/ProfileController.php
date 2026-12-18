@@ -5,10 +5,8 @@ namespace App\Http\Controllers;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Arr;
-use Illuminate\Support\Facades\Log;
 use Illuminate\Validation\Rule;
 use Illuminate\View\View;
-use Symfony\Component\Mailer\Exception\TransportExceptionInterface;
 
 class ProfileController extends Controller
 {
@@ -42,28 +40,7 @@ class ProfileController extends Controller
             $attributes['password'] = $validated['password'];
         }
 
-        $emailChanged = $attributes['email'] !== $user->email;
-
-        if ($emailChanged) {
-            $user->email_verified_at = null;
-        }
-
         $user->update($attributes);
-
-        if ($emailChanged) {
-            try {
-                $user->sendEmailVerificationNotification();
-                $status = 'Email akun berubah. Verifikasi alamat email barumu untuk melanjutkan.';
-            } catch (TransportExceptionInterface $exception) {
-                Log::warning('Email verification delivery failed.', [
-                    'user_id' => $user->id,
-                    'exception' => $exception,
-                ]);
-                $status = 'Email akun berubah, tetapi link verifikasi gagal dikirim. Coba kirim ulang dari halaman verifikasi.';
-            }
-
-            return to_route('verification.notice')->with('status', $status);
-        }
 
         return to_route('profile.show')->with('status', 'Profil berhasil diperbarui.');
     }

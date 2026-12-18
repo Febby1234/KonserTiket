@@ -2,7 +2,6 @@
 
 use App\Models\Booking;
 use App\Models\User;
-use Illuminate\Auth\Notifications\VerifyEmail;
 use Illuminate\Foundation\Testing\LazilyRefreshDatabase;
 use Illuminate\Support\Facades\Notification;
 
@@ -45,9 +44,13 @@ it('updates only the authenticated user profile', function () {
     ]);
 });
 
-it('requires a new email verification after changing the account email', function () {
+it('updates the account email without sending an email or requiring verification', function () {
     Notification::fake();
-    $user = User::factory()->create(['email' => 'ayu@example.com']);
+    $verifiedAt = now()->startOfSecond();
+    $user = User::factory()->create([
+        'email' => 'ayu@example.com',
+        'email_verified_at' => $verifiedAt,
+    ]);
 
     $response = $this->actingAs($user)->put(route('profile.update'), [
         'name' => $user->name,
@@ -56,13 +59,13 @@ it('requires a new email verification after changing the account email', functio
         'password_confirmation' => '',
     ]);
 
-    $response->assertRedirect(route('verification.notice'));
+    $response->assertRedirect(route('profile.show'));
     $this->assertDatabaseHas('users', [
         'id' => $user->id,
         'email' => 'ayu.baru@example.com',
-        'email_verified_at' => null,
     ]);
-    Notification::assertSentTo($user, VerifyEmail::class);
+    expect($user->fresh()->email_verified_at->equalTo($verifiedAt))->toBeTrue();
+    Notification::assertNothingSent();
 });
 
 it('keeps the profile when account deletion password is incorrect', function () {
