@@ -163,7 +163,7 @@ jobs:
           rm -f vendor.tar.gz
           mkdir -p storage/framework/cache/data storage/framework/sessions storage/framework/views storage/logs bootstrap/cache
           find storage bootstrap/cache -type d -exec chmod ug+rwx {} +
-          php artisan migrate --force
           php artisan optimize:clear
+          php artisan migrate --force
           php artisan optimize
           find storage bootstrap/cache -type d -exec chmod ug+rwx {} +
