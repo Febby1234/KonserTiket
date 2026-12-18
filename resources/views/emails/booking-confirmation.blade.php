@@ -6,7 +6,15 @@
             <h1 style="margin: 0 0 16px; font-size: 22px;">
                 {{ $isUpdate ? 'Pesanan tiketmu sudah diperbarui' : 'Pesanan tiketmu sudah kami terima' }}
             </h1>
-            <p style="line-height: 1.6;">Halo {{ $customerName }}, berikut ringkasan pesananmu (nomor #{{ $bookingId }}):</p>
+            <p style="line-height: 1.6;">
+                Halo {{ $customerName }},
+                @if ($isUpdate)
+                    pesanan tiketmu untuk {{ $eventTitle }} sudah diperbarui.
+                @else
+                    kamu telah memesan tiket untuk {{ $eventTitle }}.
+                @endif
+                Berikut ringkasan pesanan (nomor #{{ $bookingId }}):
+            </p>
 
             <table style="width: 100%; margin: 24px 0; border-collapse: collapse;">
                 <tr>

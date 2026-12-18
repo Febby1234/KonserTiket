@@ -48,6 +48,7 @@ it('sends the customer a confirmation with the server-calculated order total', f
         $mail->assertTo('febby@example.com');
         $mail->assertHasSubject('Konfirmasi pesanan tiket — Pestapora 2027');
         $mail->assertSeeInHtml('Pestapora 2027');
+        $mail->assertSeeInHtml('kamu telah memesan tiket');
         $mail->assertSeeInHtml('Rp900.000');
         $mail->assertSeeInHtml('belum ada pembayaran');
 
