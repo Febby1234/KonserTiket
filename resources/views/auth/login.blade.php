@@ -18,6 +18,8 @@
             </div>
         @endif
 
+        @include('auth.partials.google-sign-in')
+
         <form class="management-form" method="POST" action="{{ route('login.store') }}">
             @csrf
             <label class="field">

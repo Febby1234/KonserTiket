@@ -1,4 +1,5 @@
 <?php
+
 namespace App\Http\Controllers\Auth;
 
 use App\Http\Controllers\Controller;
@@ -30,15 +31,21 @@ class EmailVerificationController extends Controller
             $response = $auth->resend($data['email'], $request->getSchemeAndHttpHost().route('supabase.callback', [], false));
         } catch (\Throwable $exception) {
             report($exception);
+
             return back()->with('verification_email', $data['email'])->with('status', 'Supabase Auth tidak tersedia. Coba lagi setelah layanan pulih.');
         }
 
         if (! $response->successful()) {
-            Log::warning('Supabase verification resend failed.', ['status' => $response->status()]);
+            Log::warning('Supabase verification resend failed.', [
+                'status' => $response->status(),
+                'message' => $response->json('msg') ?? $response->json('message'),
+            ]);
+
             return back()->with('verification_email', $data['email'])->with('status', 'Email verifikasi gagal dikirim. Periksa SMTP dan pengaturan Supabase Auth.');
         }
 
         $request->session()->put('supabase_pending_email', $data['email']);
+
         return back()->with('verification_email', $data['email'])->with('status', 'Jika akun dapat diverifikasi, tautan baru akan dikirim.');
     }
 }

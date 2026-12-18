@@ -4,12 +4,16 @@ const callbackElement = document.querySelector('#supabase-auth-callback');
 if (callbackElement) {
     const status = document.querySelector('#supabase-callback-status');
     const finish = async () => {
+        const callbackParams = new URLSearchParams(window.location.search || window.location.hash.slice(1));
+        const callbackError = callbackParams.get('error_description') || callbackParams.get('error');
+        if (callbackError) throw new Error(callbackError);
+
         const supabase = createClient(callbackElement.dataset.supabaseUrl, callbackElement.dataset.supabaseKey, {
             auth: { autoRefreshToken: true, detectSessionInUrl: true, persistSession: true },
         });
         const { data, error } = await supabase.auth.getSession();
         if (error) throw error;
-        if (!data.session?.access_token) throw new Error('Tautan tidak valid atau kedaluwarsa. Minta tautan verifikasi baru.');
+        if (!data.session?.access_token) throw new Error('Login atau verifikasi belum selesai. Coba lagi atau minta tautan verifikasi baru.');
 
         const response = await fetch(callbackElement.dataset.sessionUrl, {
             method: 'POST',
@@ -30,6 +34,47 @@ if (callbackElement) {
         status.append(link);
     });
 }
+
+document.querySelectorAll('[data-supabase-google-sign-in]').forEach((button) => {
+    const status = button.parentElement.querySelector('[data-google-auth-error]');
+
+    if (!button.dataset.supabaseUrl || !button.dataset.supabaseKey || !button.dataset.redirectUrl) {
+        button.disabled = true;
+        status.textContent = 'Login Google belum dikonfigurasi. Hubungi pengelola aplikasi.';
+        status.hidden = false;
+        return;
+    }
+
+    button.addEventListener('click', async () => {
+        button.disabled = true;
+        status.hidden = true;
+        status.textContent = '';
+
+        try {
+            const supabase = createClient(button.dataset.supabaseUrl, button.dataset.supabaseKey, {
+                auth: {
+                    flowType: 'implicit',
+                    autoRefreshToken: true,
+                    detectSessionInUrl: true,
+                    persistSession: true,
+                },
+            });
+            const { error } = await supabase.auth.signInWithOAuth({
+                provider: 'google',
+                options: { redirectTo: button.dataset.redirectUrl },
+            });
+
+            if (error) {
+                throw error;
+            }
+        } catch (error) {
+            console.error('Google sign-in failed.', error);
+            status.textContent = error instanceof Error ? error.message : 'Login Google gagal. Coba lagi.';
+            status.hidden = false;
+            button.disabled = false;
+        }
+    });
+});
 
 const bookingForm = document.querySelector('#booking-form');
 const eventSelect = document.querySelector('#event-select');

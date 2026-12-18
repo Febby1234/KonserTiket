@@ -8,6 +8,8 @@
         <h1>Buat akun</h1>
         <p class="intro-copy">Buat akun, verifikasi email, lalu pesan tiket konser.</p>
 
+        @include('auth.partials.google-sign-in')
+
         <form class="management-form" method="POST" action="{{ route('register.store') }}">
             @csrf
             <label class="field">

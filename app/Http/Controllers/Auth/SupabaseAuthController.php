@@ -1,4 +1,5 @@
 <?php
+
 namespace App\Http\Controllers\Auth;
 
 use App\Http\Controllers\Controller;
@@ -25,16 +26,19 @@ class SupabaseAuthController extends Controller
             $response = $auth->signUp($data['name'], $data['email'], $data['password'], $this->callbackUrl($request));
         } catch (\Throwable $exception) {
             report($exception);
+
             return back()->withInput($request->only('name', 'email'))->withErrors(['email' => 'Supabase Auth tidak tersedia. Periksa konfigurasi lalu coba lagi.']);
         }
 
         if (! $response->successful()) {
             $message = strtolower((string) ($response->json('msg') ?? $response->json('message')));
             $error = str_contains($message, 'already') ? 'Email sudah terdaftar. Coba masuk atau kirim ulang verifikasi.' : 'Pendaftaran Supabase Auth gagal. Periksa data dan pengaturan Auth.';
+
             return back()->withInput($request->only('name', 'email'))->withErrors(['email' => $error]);
         }
 
         $request->session()->put('supabase_pending_email', $data['email']);
+
         return to_route('verification.notice')->with('status', 'Periksa emailmu untuk tautan verifikasi Supabase.');
     }
 
@@ -46,6 +50,7 @@ class SupabaseAuthController extends Controller
             $response = $auth->signIn($data['email'], $data['password']);
         } catch (\Throwable $exception) {
             report($exception);
+
             return back()->withInput($request->only('email'))->withErrors(['email' => 'Supabase Auth tidak tersedia. Periksa konfigurasi lalu coba lagi.']);
         }
 
@@ -53,8 +58,10 @@ class SupabaseAuthController extends Controller
             $message = strtolower((string) ($response->json('msg') ?? $response->json('message')));
             if (str_contains($message, 'not confirmed')) {
                 $request->session()->put('supabase_pending_email', $data['email']);
+
                 return to_route('verification.notice')->with('status', 'Verifikasi emailmu sebelum masuk.');
             }
+
             return back()->withInput($request->only('email'))->withErrors(['email' => 'Email atau kata sandi tidak cocok.']);
         }
 
@@ -66,10 +73,12 @@ class SupabaseAuthController extends Controller
         $supabaseUser = $userResponse->json();
         if (empty($supabaseUser['email_confirmed_at'])) {
             $request->session()->put('supabase_pending_email', $data['email']);
+
             return to_route('verification.notice')->with('status', 'Verifikasi emailmu sebelum masuk.');
         }
 
         $this->startSession($request, $supabaseUser, $payload);
+
         return to_route('home');
     }
 
@@ -92,6 +101,7 @@ class SupabaseAuthController extends Controller
             $response = $auth->user($data['access_token']);
         } catch (\Throwable $exception) {
             report($exception);
+
             return response()->json(['message' => 'Supabase Auth tidak merespons. Coba lagi.'], 503);
         }
 
@@ -104,6 +114,7 @@ class SupabaseAuthController extends Controller
         }
 
         $this->startSession($request, $user, $data);
+
         return response()->json(['redirect' => route('home')]);
     }
 
@@ -119,7 +130,7 @@ class SupabaseAuthController extends Controller
             $user->password = Str::random(64);
         }
         $user->supabase_user_id = $id;
-        $user->name = $identity['user_metadata']['name'] ?? $user->name ?? $email;
+        $user->name = $identity['user_metadata']['name'] ?? $identity['user_metadata']['full_name'] ?? $user->name ?? $email;
         $user->email = $email;
         $user->email_verified_at = now();
         $user->save();

@@ -1,4 +1,5 @@
 <?php
+
 namespace App\Services;
 
 use Illuminate\Http\Client\PendingRequest;
@@ -69,7 +70,14 @@ class SupabaseAuthService
             throw new RuntimeException('Supabase Auth is not configured.');
         }
 
-        return Http::acceptJson()->asJson()->withHeaders(['apikey' => $key])->timeout(15);
+        return Http::acceptJson()
+            ->asJson()
+            ->withHeaders([
+                'apikey' => $key,
+                'Authorization' => 'Bearer '.$key,
+            ])
+            ->connectTimeout(5)
+            ->timeout(15);
     }
 
     private function url(): string

@@ -750,6 +750,55 @@ select:focus-visible {
     margin-top: 21px;
 }
 
+.auth-provider-actions {
+    margin-top: 20px;
+}
+
+.google-sign-in-button {
+    width: 100%;
+    min-height: 42px;
+    gap: 9px;
+    color: #333b34;
+    font-size: 11px;
+}
+
+.google-sign-in-button:hover {
+    border-color: #cbd4c8;
+    background: #f8faf6;
+}
+
+.google-sign-in-button:disabled {
+    cursor: not-allowed;
+    opacity: .6;
+}
+
+.google-mark {
+    color: #4285f4;
+    font-size: 16px;
+    font-weight: 750;
+}
+
+.google-auth-error {
+    margin: 8px 0 0;
+}
+
+.auth-divider {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    margin: 18px 0;
+    color: var(--muted);
+    font-size: 9px;
+}
+
+.auth-divider::before,
+.auth-divider::after {
+    height: 1px;
+    flex: 1;
+    background: var(--line);
+    content: "";
+}
+
 .management-form .field {
     font-size: 11px;
 }

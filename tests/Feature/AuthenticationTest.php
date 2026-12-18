@@ -2,10 +2,23 @@
 
 use App\Models\User;
 use Illuminate\Foundation\Testing\LazilyRefreshDatabase;
-use Illuminate\Http\Client\Request as ClientRequest;
 use Illuminate\Support\Facades\Http;
 
 uses(LazilyRefreshDatabase::class);
+
+it('offers Google sign-in on the login and registration pages', function () {
+    configureSupabaseAuthForTests();
+
+    $this->get(route('login'))
+        ->assertOk()
+        ->assertSee('data-supabase-google-sign-in', false)
+        ->assertSee('Lanjutkan dengan Google')
+        ->assertSee(route('supabase.callback'), false);
+
+    $this->get(route('register'))
+        ->assertOk()
+        ->assertSee('data-supabase-google-sign-in', false);
+});
 
 it('registers a user through Supabase Auth and asks them to verify their email', function () {
     configureSupabaseAuthForTests();

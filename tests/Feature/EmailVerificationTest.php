@@ -23,9 +23,10 @@ it('shows the verification notice and resends through Supabase Auth', function (
     $this->post(route('verification.send'), ['email' => $user->email])
         ->assertRedirect(route('verification.notice'));
 
-    Http::assertSent(fn (ClientRequest $request): bool =>
-        $request->method() === 'POST'
+    Http::assertSent(fn (ClientRequest $request): bool => $request->method() === 'POST'
         && str_contains($request->url(), '/auth/v1/resend')
+        && $request->hasHeader('apikey', 'test-publishable-key')
+        && $request->hasHeader('Authorization', 'Bearer test-publishable-key')
         && $request['type'] === 'signup'
         && $request['email'] === $user->email
     );
@@ -38,7 +39,7 @@ it('creates a Laravel session after Supabase confirms the email', function () {
             'id' => 'e83eec43-0b8e-4f76-b25b-f5b51fd2b5d9',
             'email' => 'confirmed@example.com',
             'email_confirmed_at' => now()->toISOString(),
-            'user_metadata' => ['name' => 'Confirmed User'],
+            'user_metadata' => ['full_name' => 'Confirmed User'],
         ], 200),
     ]);
 
