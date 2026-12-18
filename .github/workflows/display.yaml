@@ -149,6 +149,13 @@ jobs:
           fi
           echo "Project root: $ROOT"
           cd "$ROOT"
+          export DB_CONNECTION=pgsql
+          export DB_HOST=aws-0-ap-south-1.pooler.supabase.com
+          export DB_PORT=5432
+          export DB_DATABASE=postgres
+          export DB_USERNAME=postgres.msltxcgdnmuegksolceb
+          export DB_SSLMODE=require
+          export DB_URL=
           if [ "$UPLOAD_DIR" != "$ROOT" ]; then
             mv -f "$UPLOAD_DIR/vendor.tar.gz" "$ROOT/vendor.tar.gz"
           fi
