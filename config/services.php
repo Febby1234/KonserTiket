@@ -9,8 +9,7 @@ return [
     |
     | This file is for storing the credentials for third party services such
     | as Resend, Postmark, AWS, and more. This file provides the de facto
-    | location for this type of information, allowing packages to have
-    | a conventional file to locate the various service credentials.
+    | location for services to locate their credentials.
     |
     */
 
@@ -38,6 +37,7 @@ return [
     'supabase' => [
         'url' => env('SUPABASE_URL'),
         'key' => env('SUPABASE_KEY'),
+        'service_role_key' => env('SUPABASE_SERVICE_ROLE_KEY'),
     ],
 
 ];

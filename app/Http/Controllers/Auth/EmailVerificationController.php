@@ -1,52 +1,44 @@
 <?php
-
 namespace App\Http\Controllers\Auth;
 
 use App\Http\Controllers\Controller;
-use Illuminate\Foundation\Auth\EmailVerificationRequest;
+use App\Services\SupabaseAuthService;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Log;
 use Illuminate\View\View;
-use Symfony\Component\Mailer\Exception\TransportExceptionInterface;
 
 class EmailVerificationController extends Controller
 {
     public function notice(Request $request): View|RedirectResponse
     {
-        if ($request->user()->hasVerifiedEmail()) {
+        if ($request->user()?->hasVerifiedEmail()) {
             return to_route('home');
         }
 
-        return view('auth.verify-email');
+        return view('auth.verify-email', [
+            'email' => session('verification_email', $request->session()->get('supabase_pending_email', $request->query('email'))),
+        ]);
     }
 
-    public function verify(EmailVerificationRequest $request): RedirectResponse
+    public function send(Request $request, SupabaseAuthService $auth): RedirectResponse
     {
-        $request->fulfill();
-
-        return to_route('home')->with('status', 'Email berhasil diverifikasi. Kamu sekarang dapat memesan tiket.');
-    }
-
-    public function send(Request $request): RedirectResponse
-    {
-        $user = $request->user();
-
-        if ($user->hasVerifiedEmail()) {
-            return to_route('home');
-        }
+        $email = $request->input('email') ?: $request->session()->get('supabase_pending_email') ?: $request->user()?->email;
+        $data = validator(['email' => $email], ['email' => ['required', 'email', 'max:254']])->validate();
 
         try {
-            $user->sendEmailVerificationNotification();
-            $status = 'Link verifikasi baru telah dikirim ke emailmu.';
-        } catch (TransportExceptionInterface $exception) {
-            Log::warning('Email verification delivery failed.', [
-                'user_id' => $user->id,
-                'exception' => $exception,
-            ]);
-            $status = 'Email verifikasi gagal dikirim. Coba lagi setelah layanan email tersedia.';
+            $response = $auth->resend($data['email'], $request->getSchemeAndHttpHost().route('supabase.callback', [], false));
+        } catch (\Throwable $exception) {
+            report($exception);
+            return back()->with('verification_email', $data['email'])->with('status', 'Supabase Auth tidak tersedia. Coba lagi setelah layanan pulih.');
         }
 
-        return to_route('verification.notice')->with('status', $status);
+        if (! $response->successful()) {
+            Log::warning('Supabase verification resend failed.', ['status' => $response->status()]);
+            return back()->with('verification_email', $data['email'])->with('status', 'Email verifikasi gagal dikirim. Periksa SMTP dan pengaturan Supabase Auth.');
+        }
+
+        $request->session()->put('supabase_pending_email', $data['email']);
+        return back()->with('verification_email', $data['email'])->with('status', 'Jika akun dapat diverifikasi, tautan baru akan dikirim.');
     }
 }
