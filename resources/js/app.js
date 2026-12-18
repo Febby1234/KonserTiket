@@ -87,6 +87,36 @@ const formatPrice = (amount) => new Intl.NumberFormat('id-ID', {
 }).format(amount);
 
 if (bookingForm && eventSelect && ticketQuantity) {
+    const status = document.querySelector('#concert-sync-status');
+    let realtimeConnected = false;
+    let realtimeUnavailable = false;
+    let refreshInterval = null;
+
+    function updateSyncStatus() {
+        if (realtimeConnected) {
+            status.textContent = 'Daftar konser tersinkron langsung.';
+        } else if (realtimeUnavailable) {
+            status.textContent = 'Realtime tidak tersambung; sinkronisasi berkala aktif.';
+        } else {
+            status.textContent = 'Menghubungkan Supabase Realtime…';
+        }
+    }
+
+    function startFallbackPolling() {
+        if (refreshInterval !== null) return;
+
+        refreshInterval = window.setInterval(() => {
+            if (!document.hidden) refreshConcerts();
+        }, 4000);
+    }
+
+    function stopFallbackPolling() {
+        if (refreshInterval === null) return;
+
+        window.clearInterval(refreshInterval);
+        refreshInterval = null;
+    }
+
     function getSelectedEvent() { return eventSelect.selectedOptions[0]; }
     function getTicketPrice() {
         const selectedEvent = getSelectedEvent();
@@ -112,7 +142,6 @@ if (bookingForm && eventSelect && ticketQuantity) {
         ticketQuantity.value = String(quantity);
     }
     async function refreshConcerts() {
-        const status = document.querySelector('#concert-sync-status');
         try {
             const response = await fetch(bookingForm.dataset.eventsUrl, { headers: { Accept: 'application/json' }, cache: 'no-store' });
             if (!response.ok) throw new Error(`Concert sync failed with HTTP ${response.status}`);
@@ -129,15 +158,63 @@ if (bookingForm && eventSelect && ticketQuantity) {
             const placeholder = new Option('Pilih konser', '', false, !options.some((option) => option.selected));
             placeholder.disabled = true; eventSelect.replaceChildren(placeholder, ...options);
             if (!options.some((option) => option.selected)) eventSelect.value = '';
-            updateOrderSummary(); status.textContent = 'Daftar konser tersinkron otomatis.';
+            updateOrderSummary();
+            updateSyncStatus();
         } catch (error) {
-            console.error(error); status.textContent = 'Sinkronisasi gagal; data terakhir tetap ditampilkan.';
+            console.error(error);
+            status.textContent = 'Sinkronisasi gagal; data terakhir tetap ditampilkan.';
         }
     }
+
+    function subscribeToConcertChanges() {
+        const { supabaseUrl, supabaseKey } = bookingForm.dataset;
+        if (!supabaseUrl || !supabaseKey) {
+            realtimeUnavailable = true;
+            updateSyncStatus();
+            startFallbackPolling();
+            return;
+        }
+
+        try {
+            const supabase = createClient(supabaseUrl, supabaseKey, {
+                auth: {
+                    autoRefreshToken: false,
+                    detectSessionInUrl: false,
+                    persistSession: false,
+                },
+            });
+
+            supabase.channel('public-concerts')
+                .on('postgres_changes', { event: '*', schema: 'public', table: 'concerts' }, () => {
+                    if (!document.hidden) refreshConcerts();
+                })
+                .subscribe((channelStatus) => {
+                    if (channelStatus === 'SUBSCRIBED') {
+                        realtimeConnected = true;
+                        realtimeUnavailable = false;
+                        stopFallbackPolling();
+                        updateSyncStatus();
+                    } else if (['CHANNEL_ERROR', 'TIMED_OUT', 'CLOSED'].includes(channelStatus)) {
+                        console.error('Supabase Realtime subscription failed.', channelStatus);
+                        realtimeConnected = false;
+                        realtimeUnavailable = true;
+                        updateSyncStatus();
+                        startFallbackPolling();
+                    }
+                });
+        } catch (error) {
+            console.error('Supabase Realtime setup failed.', error);
+            realtimeUnavailable = true;
+            updateSyncStatus();
+            startFallbackPolling();
+        }
+    }
+
     eventSelect.addEventListener('change', updateOrderSummary);
     bookingForm.querySelectorAll('input[name="ticket_type"]').forEach((input) => input.addEventListener('change', updateOrderSummary));
     document.querySelector('#decrease-quantity').addEventListener('click', () => { ticketQuantity.value = String(Math.max(1, Number(ticketQuantity.value) - 1)); updateOrderSummary(); });
     document.querySelector('#increase-quantity').addEventListener('click', () => { ticketQuantity.value = String(Math.min(5, Number(ticketQuantity.value) + 1)); updateOrderSummary(); });
-    updateOrderSummary(); refreshConcerts();
-    window.setInterval(() => { if (!document.hidden) refreshConcerts(); }, 4000);
+    updateOrderSummary();
+    refreshConcerts();
+    subscribeToConcertChanges();
 }

@@ -2,6 +2,7 @@
 
 use App\Mail\BookingConfirmation;
 use App\Models\Booking;
+use App\Models\Concert;
 use App\Models\User;
 use Carbon\Carbon;
 use Illuminate\Foundation\Testing\LazilyRefreshDatabase;
@@ -14,6 +15,7 @@ uses(LazilyRefreshDatabase::class);
 it('sends the customer a confirmation with the server-calculated order total', function () {
     $this->travelTo(Carbon::parse('2027-01-01T12:00:00+07:00'));
     Mail::fake();
+    Concert::factory()->create(['slug' => 'pestapora']);
     $user = User::factory()->create();
 
     $response = $this->actingAs($user)->post(route('bookings.store'), [
@@ -60,6 +62,7 @@ it('sends the customer a confirmation with the server-calculated order total', f
 
 it('keeps the booking and clearly reports when the mail provider rejects delivery', function () {
     $this->travelTo(Carbon::parse('2027-01-01T12:00:00+07:00'));
+    Concert::factory()->create(['slug' => 'pestapora']);
     Booking::factory()->create();
     $user = User::factory()->create();
 

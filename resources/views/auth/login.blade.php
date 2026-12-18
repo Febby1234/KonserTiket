@@ -18,6 +18,10 @@
             </div>
         @endif
 
+        @if (session('supabase_pending_email'))
+            <p class="management-footnote">Belum menerima email verifikasi? <a href="{{ route('verification.notice') }}">Kirim ulang tautan</a></p>
+        @endif
+
         @include('auth.partials.google-sign-in')
 
         <form class="management-form" method="POST" action="{{ route('login.store') }}">

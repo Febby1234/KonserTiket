@@ -55,7 +55,7 @@
                 </div>
             @endif
 
-            <form class="booking-layout" id="booking-form" method="POST" action="{{ route('bookings.store') }}" data-events-url="{{ route('concerts.live') }}">
+            <form class="booking-layout" id="booking-form" method="POST" action="{{ route('bookings.store') }}" data-events-url="{{ route('concerts.live') }}" data-supabase-url="{{ config('services.supabase.url') }}" data-supabase-key="{{ config('services.supabase.key') }}">
                 @csrf
                 <div class="form-column">
                     <section class="form-card" aria-labelledby="contact-heading">

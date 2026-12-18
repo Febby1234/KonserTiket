@@ -91,8 +91,13 @@ it('logs in with a confirmed Supabase account and links its local account', func
 
 it('redirects an unconfirmed Supabase account to the verification notice', function () {
     configureSupabaseAuthForTests();
+    Http::preventStrayRequests();
     Http::fake([
-        '*/auth/v1/token*' => Http::response(['msg' => 'Email not confirmed'], 400),
+        '*/auth/v1/token*' => Http::response([
+            'error' => 'invalid_grant',
+            'error_description' => 'Email not confirmed',
+            'code' => 'email_not_confirmed',
+        ], 400),
     ]);
 
     $response = $this->post(route('login.store'), [
@@ -105,8 +110,9 @@ it('redirects an unconfirmed Supabase account to the verification notice', funct
     $response->assertSessionHas('supabase_pending_email', 'unverified@example.com');
 });
 
-it('rejects invalid Supabase login credentials', function () {
+it('offers a verification resend path when Supabase rejects login credentials', function () {
     configureSupabaseAuthForTests();
+    Http::preventStrayRequests();
     Http::fake([
         '*/auth/v1/token*' => Http::response(['msg' => 'Invalid login credentials'], 400),
     ]);
@@ -117,7 +123,30 @@ it('rejects invalid Supabase login credentials', function () {
     ]);
 
     $response->assertRedirect(route('login'));
-    $response->assertSessionHasErrors('email');
+    $response->assertSessionHasErrors('email')
+        ->assertSessionHas('supabase_pending_email', 'member@example.com');
+    $this->assertGuest();
+
+    $this->get(route('login'))
+        ->assertOk()
+        ->assertSeeText('Belum menerima email verifikasi?')
+        ->assertSee(route('verification.notice'));
+});
+
+it('shows a Supabase service error instead of a credential error on server failure', function () {
+    configureSupabaseAuthForTests();
+    Http::preventStrayRequests();
+    Http::fake([
+        '*/auth/v1/token*' => Http::response([], 503),
+    ]);
+
+    $this->from(route('login'))->post(route('login.store'), [
+        'email' => 'member@example.com',
+        'password' => 'secure-password',
+    ])
+        ->assertRedirect(route('login'))
+        ->assertSessionHasErrors(['email' => 'Supabase Auth sedang tidak tersedia. Coba lagi beberapa saat.']);
+
     $this->assertGuest();
 });
 

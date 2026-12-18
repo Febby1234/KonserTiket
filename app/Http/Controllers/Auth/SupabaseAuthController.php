@@ -55,12 +55,29 @@ class SupabaseAuthController extends Controller
         }
 
         if (! $response->successful()) {
-            $message = strtolower((string) ($response->json('msg') ?? $response->json('message')));
-            if (str_contains($message, 'not confirmed')) {
+            $errorDetails = strtolower(implode(' ', array_filter([
+                $response->json('msg'),
+                $response->json('message'),
+                $response->json('error_description'),
+                $response->json('error'),
+                $response->json('code'),
+            ], fn (mixed $value): bool => is_string($value))));
+
+            if (str_contains($errorDetails, 'not confirmed') || str_contains($errorDetails, 'email_not_confirmed')) {
                 $request->session()->put('supabase_pending_email', $data['email']);
 
                 return to_route('verification.notice')->with('status', 'Verifikasi emailmu sebelum masuk.');
             }
+
+            if ($response->serverError() || $response->status() === 429) {
+                $message = $response->status() === 429
+                    ? 'Supabase Auth sedang membatasi percobaan. Coba lagi sebentar.'
+                    : 'Supabase Auth sedang tidak tersedia. Coba lagi beberapa saat.';
+
+                return back()->withInput($request->only('email'))->withErrors(['email' => $message]);
+            }
+
+            $request->session()->put('supabase_pending_email', $data['email']);
 
             return back()->withInput($request->only('email'))->withErrors(['email' => 'Email atau kata sandi tidak cocok.']);
         }

@@ -2,6 +2,7 @@
 
 use App\Mail\BookingConfirmation;
 use App\Models\Booking;
+use App\Models\Concert;
 use App\Models\User;
 use Carbon\Carbon;
 use Illuminate\Foundation\Testing\LazilyRefreshDatabase;
@@ -33,6 +34,7 @@ it('lists only the authenticated user bookings', function () {
 });
 
 it('allows the owner to open the booking edit form', function () {
+    Concert::factory()->create(['slug' => 'pestapora']);
     $user = User::factory()->create();
     $booking = Booking::factory()->for($user)->create([
         'event_slug' => 'pestapora',
@@ -50,6 +52,7 @@ it('allows the owner to open the booking edit form', function () {
 
 it('updates the order, recalculates its total, and emails the revised details', function () {
     Mail::fake();
+    Concert::factory()->create(['slug' => 'pestapora']);
     $user = User::factory()->create();
     $booking = Booking::factory()->for($user)->create([
         'event_slug' => 'pestapora',

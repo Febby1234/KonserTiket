@@ -4,6 +4,7 @@ namespace App\Http\Controllers;
 
 use App\Mail\BookingConfirmation;
 use App\Models\Booking;
+use App\Models\Concert;
 use Carbon\Carbon;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
@@ -114,8 +115,23 @@ class BookingController extends Controller
      */
     private function availableConcerts(): array
     {
-        return collect(config('concerts', []))
-            ->filter(fn (array $concert): bool => Carbon::parse($concert['editable_until'])->isFuture())
+        return Concert::available()
+            ->orderBy('editable_until')
+            ->orderBy('slug')
+            ->get()
+            ->mapWithKeys(fn (Concert $concert): array => [
+                $concert->slug => [
+                    'label' => $concert->label,
+                    'title' => $concert->title,
+                    'date' => $concert->event_date,
+                    'editable_until' => $concert->editable_until->toIso8601String(),
+                    'venue' => $concert->venue,
+                    'prices' => [
+                        'regular' => $concert->regular_price,
+                        'vip' => $concert->vip_price,
+                    ],
+                ],
+            ])
             ->all();
     }
 
